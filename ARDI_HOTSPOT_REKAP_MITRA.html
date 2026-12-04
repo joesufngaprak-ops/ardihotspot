@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARDI HOTSPOT - Rekap Voucher Mitra Offline</title>
+<style>
+:root{--navy:#10243a;--blue:#1769aa;--bg:#f3f6fa;--line:#dce4ed;--green:#13845b;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;font:14px Arial,sans-serif;background:var(--bg);color:#172536}
+header{background:linear-gradient(120deg,#10243a,#1769aa);color:#fff;padding:24px 22px;text-align:center}
+header h1{margin:0 0 5px;font-size:28px;text-align:center;letter-spacing:2px}header p{margin:0;color:#d8e8f7;text-align:center}
+header .pt{display:inline-block;margin-top:12px;background:#fff;color:#10243a;font-weight:bold;font-size:13px;letter-spacing:1px;padding:6px 18px;border-radius:20px}
+header .logo{font-size:32px;margin-bottom:4px}
+main{max-width:1200px;margin:20px auto;padding:0 14px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:15px;box-shadow:0 2px 8px #14283d0a}
+h2{font-size:17px;margin:0 0 13px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.field{display:flex;flex-direction:column;gap:5px;min-width:145px;flex:1}
+label{font-size:12px;color:#526477;font-weight:bold}
+input,select,button{font:inherit;border-radius:7px;border:1px solid #cbd6e2;padding:9px;background:#fff;color:#172536}
+input[type=number]{width:100%}button{cursor:pointer;background:var(--blue);color:white;border:0;font-weight:bold}
+button.secondary{background:#e9f0f7;color:#17334e;border:1px solid #d5e0eb}
+button.danger{background:#fff0ef;color:var(--red);border:1px solid #ffd0cc}
+button.small{padding:6px 9px;font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.metric{background:#f6f9fc;border:1px solid var(--line);padding:13px;border-radius:9px}
+.metric span{display:block;color:#607286;font-size:12px}.metric strong{font-size:20px;display:block;margin-top:6px}
+table{border-collapse:collapse;width:100%;min-width:720px}th,td{border:1px solid var(--line);padding:8px;text-align:right}th{background:#edf3f8;color:#203b56;font-size:12px}td:first-child,th:first-child{text-align:left}
+.tablewrap{overflow:auto;margin-top:10px}.tabs{display:flex;gap:8px;flex-wrap:wrap}.mitra{background:#edf4fa;color:#17334e;border:1px solid #d5e0eb}.mitra.active{background:var(--blue);color:#fff}.mitra.status-paid{background:#d9f3e6;color:#12643f;border:1px solid #8ed0ae}.mitra.status-unpaid{background:#fde2e0;color:#8d2018;border:1px solid #f2aaa5}.mitra.status-partial{background:#fff1c9;color:#765500;border:1px solid #e9ce76}.mitra.active.status-paid,.mitra.active.status-unpaid,.mitra.active.status-partial{box-shadow:0 0 0 3px #1769aa;color:#172536}
+.muted{color:#64768a;font-size:12px}.total{font-weight:bold;background:#f6f9fc}.right{text-align:right}.hidden{display:none}
+.notice{background:#fff8e6;border:1px solid #f0d58a;padding:10px;border-radius:8px;color:#6d5314;font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:600px){header h1{font-size:20px}.panel{padding:12px}.field{min-width:130px}}
+@media print{header,.no-print,button{display:none!important}body{background:#fff}main{margin:0;max-width:none}.panel{box-shadow:none;break-inside:avoid}body.print-voucher #voucherReportPanel{display:block!important}body.print-voucher main>.panel{display:none!important}body.print-voucher main>.panel:has(#voucherReportPanel){display:block!important}body.print-voucher #depositReportPanel{display:none!important}body.print-deposit #depositReportPanel{display:block!important}body.print-deposit main>.panel{display:none!important}body.print-deposit main>.panel:has(#depositReportPanel){display:block!important}body.print-deposit #voucherReportPanel{display:none!important}}
+</style>
+</head>
+<body>
+<header><div class="logo">📶</div><h1>ARDI HOTSPOT</h1><p>Rekap Voucher Mitra • Mode Offline</p><div class="pt">PT HSN GLOBAL NETWORK</div></header>
+<main>
+<div class="panel no-print">
+ <h2>Periode pembukuan</h2>
+ <div class="row">
+  <div class="field"><label>Bulan</label><select id="month"></select></div>
+  <div class="field"><label>Tahun</label><input id="year" type="number" min="2020" max="2100"></div>
+  <div class="field"><label>Tambah nama mitra</label><input id="newShop" placeholder="Contoh: INA CIBULE"></div>
+  <button id="addShop">+ Tambah Mitra</button>
+ </div>
+ <p class="muted">Data tersimpan otomatis di browser/perangkat ini. Tidak memerlukan internet atau database hosting.</p>
+</div>
+<div class="panel">
+ <h2>Daftar mitra</h2><p class="muted">🟢 Sudah lunas &nbsp; 🔴 Belum setor &nbsp; 🟡 Setor sebagian</p><div id="shopTabs" class="tabs"></div>
+ <div id="shopTools" class="actions no-print"></div>
+</div>
+<div class="panel no-print" id="waQuickPanel">
+ <h2>📲 Nomor WhatsApp & Kirim Rekap Mitra</h2>
+ <p class="muted">Pilih mitra pada daftar di atas. Isi nomor WhatsApp dengan format 08xxx atau 628xxx, lalu simpan dan kirim rekap.</p>
+ <div id="waQuickStatus" class="notice">Silakan tambah dan pilih mitra terlebih dahulu.</div>
+ <div class="row" style="margin-top:10px;align-items:end">
+  <div class="field"><label>Mitra terpilih</label><input id="waShopName" readonly placeholder="Pilih mitra di atas"></div>
+  <div class="field"><label>Nomor WhatsApp mitra</label><input id="waQuickPhone" type="tel" inputmode="numeric" placeholder="Contoh: 081234567890"></div>
+  <button id="waQuickSave" class="secondary" type="button">Simpan Nomor WA</button>
+  <button id="waQuickSend" type="button">Kirim Rekap ke WhatsApp</button>
+ </div>
+</div>
+<section id="shopSection">
+ <div class="panel">
+  <div class="row" style="justify-content:space-between;align-items:center">
+   <div><h2 id="shopTitle">Pilih mitra</h2><div class="muted">Input titipan baru, tidak login, dan sisa stok akhir secara manual. Jumlah terjual dan uang harus setor dihitung otomatis.</div><div class="row no-print" style="margin-top:10px;align-items:end"><div class="field"><label>Nomor WhatsApp mitra</label><input id="shopPhone" type="tel" placeholder="Contoh: 081234567890"></div><button id="savePhone" class="secondary">Simpan Nomor</button><button id="sendWA">Kirim Rekap ke WhatsApp</button></div></div>
+   <button class="secondary no-print" onclick="window.print()">Cetak laporan</button>
+  </div>
+  <div class="tablewrap"><table id="salesTable">
+   <thead><tr><th>TANGGAL</th><th>24 JAM</th><th>10 JAM</th><th>4 JAM</th><th>1 MNG</th><th>1 BLN</th><th class="no-print">AKSI</th></tr></thead><tbody></tbody>
+   <tfoot><tr class="total"><td>JUMLAH TERJUAL</td><td id="sold0">0</td><td id="sold1">0</td><td id="sold2">0</td><td id="sold3">0</td><td id="sold4">0</td><td></td></tr></tfoot>
+  </table></div>
+  <div class="actions no-print"><button id="addRow">+ Tambah Baris Tanggal</button></div>
+ </div>
+ <div class="panel">
+  <h2>Stok voucher</h2>
+  <div class="tablewrap"><table><thead><tr><th>JENIS</th><th>STOK AWAL (SISA BULAN LALU)</th><th>TITIPAN BARU</th><th>TOTAL TERSEDIA</th><th>TIDAK LOGIN (INPUT MANUAL)</th><th>TERJUAL (OTOMATIS)</th><th>SISA STOK (INPUT MANUAL)</th></tr></thead><tbody id="stockBody"></tbody></table></div>
+  <p class="muted">Terjual otomatis = total tersedia − tidak login − sisa stok. Sisa stok bulan ini menjadi stok awal bulan berikutnya.</p>
+ </div>
+ <div class="panel">
+  <h2>Harga satuan & kewajiban setoran</h2>
+  <div class="tablewrap"><table><thead><tr><th>JENIS VOUCHER</th><th>HARGA SATUAN (Rp)</th><th>TERJUAL</th><th>JUMLAH (Rp)</th></tr></thead><tbody id="priceBody"></tbody><tfoot><tr class="total"><td colspan="3">JUMLAH HARUS SETOR BULAN INI</td><td id="due">Rp0</td></tr></tfoot></table></div>
+  <div class="row" style="margin-top:12px">
+   <div class="field"><label>Setoran bulan ini (input manual, Rp)</label><input id="deposit" type="number" min="0" step="1"></div>
+   <div class="field"><label>Tanggal setoran</label><input id="depositDate" type="date"></div>
+   <div class="field"><label>Sisa tunggakan bulan kemarin (OTOMATIS + bisa isi manual)</label><input id="oldDebt" type="number" min="0" step="1" placeholder="Contoh: 442000"></div>
+   <div class="field"><label>Total kewajiban + tunggakan</label><input id="allDue" readonly></div>
+   <div class="field"><label>Sisa tunggakan (otomatis)</label><input id="debt" readonly></div>
+  </div>
+  <p class="muted"><b>Rumus: Total Desember = Habis penjualan voucher Desember + Sisa November (442.000 untuk SAHYU).</b> Sisa yang belum dibayar dibawa ke bulan berikutnya.</p>
+ </div>
+</section>
+<div class="panel">
+ <h2>Akumulasi setoran & keuntungan (semua mitra)</h2>
+ <p class="muted">Perhitungan berdasarkan voucher terjual pada periode yang dipilih.</p>
+ <div class="tablewrap"><table><thead><tr><th>JENIS VOUCHER</th><th>JUMLAH TERJUAL</th><th>SETOR / VOUCHER</th><th>TOTAL SETORAN</th><th>UNTUNG / VOUCHER</th><th>TOTAL KEUNTUNGAN</th></tr></thead><tbody id="profitSummaryBody"></tbody><tfoot><tr class="total"><td colspan="2">TOTAL KESELURUHAN</td><td>—</td><td id="profitGrandDue">Rp0</td><td>—</td><td id="profitGrand">Rp0</td></tr></tfoot></table></div>
+</div>
+<div class="panel">
+ <h2>Akumulasi semua mitra</h2>
+ <div class="cards">
+  <div class="metric"><span>Total voucher terjual (periode)</span><strong id="allSold">0</strong></div>
+  <div class="metric"><span>Total harus setor + tunggakan</span><strong id="allDue">Rp0</strong></div>
+  <div class="metric"><span>Total setoran masuk</span><strong id="allPaid">Rp0</strong></div>
+  <div class="metric"><span>Total tunggakan akhir</span><strong id="allDebt">Rp0</strong></div>
+ </div>
+ <div id="voucherReportPanel">
+ <h3>Rincian akumulasi per jenis voucher (semua mitra)</h3>
+ <div class="tablewrap"><table><thead><tr><th>JENIS VOUCHER</th><th>TOTAL TERJUAL</th></tr></thead><tbody id="voucherSummaryBody"></tbody><tfoot><tr class="total"><td>JUMLAH KESELURUHAN</td><td id="voucherGrandSold">0</td></tr></tfoot></table></div>
+ </div>
+ <div id="depositReportPanel">
+ <h3>Rincian setoran setiap mitra</h3>
+ <div class="tablewrap"><table><thead><tr><th>NAMA MITRA</th><th>VOUCHER 24 JAM</th><th>VOUCHER 10 JAM</th><th>VOUCHER 4 JAM</th><th>VOUCHER 1 MINGGU</th><th>VOUCHER 1 BULAN</th><th>TOTAL VOUCHER</th><th>SUDAH SETOR</th><th>TUNGGAKAN AKHIR</th></tr></thead><tbody id="summaryBody"></tbody></table></div>
+ </div>
+ <div class="actions no-print" style="margin:12px 0">
+  <button id="reportWA">📲 Kirim laporan lengkap ke WhatsApp</button>
+  <button id="reportCSV" class="secondary">⬇️ Unduh laporan Excel (CSV)</button>
+  <button id="reportVoucherPDF" class="secondary">🖨️ PDF Akumulasi Voucher</button>
+  <button id="reportDepositPDF" class="secondary">🖨️ PDF Rincian Setoran Mitra</button>
+ </div>
+</div>
+<div class="panel no-print">
+ <h2>Cadangan data</h2>
+ <div class="notice">Data offline tersimpan hanya pada browser dan perangkat yang digunakan. Buat cadangan secara berkala.</div>
+ <div class="actions"><button class="secondary" id="export">Unduh cadangan data</button><label class="secondary" style="padding:9px;border-radius:7px;cursor:pointer">Pulihkan cadangan <input id="import" type="file" accept="application/json" style="display:none"></label></div>
+</div>
+</main>
+<script>
+const TYPES=['24 JAM','10 JAM','4 JAM','1 MNG','1 BLN'];
+const DEFAULT_PRICES=[4200,2600,1600,20000,43000];
+const MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const KEY='ardi_hotspot_offline_v1';
+const SHEET_URL="https://script.google.com/macros/s/AKfycbwZxdEZo-mEaPMKs7wMe9KVnEhHYvmojAuk8aLK707qr_hUt42eIFSI6iLMlynnchWICA/exec";
+let db=JSON.parse(localStorage.getItem(KEY)||'{"shops":[],"data":{}}'), active=null; db.phones=db.phones||{};
+if(!db.shops.length){
+  db.shops=['SAHYU'];
+  let b1={rows:[],titipan:[0,0,0,0,0],noLogin:[0,0,0,0,0],remaining:[0,0,0,0,0],prices:[...DEFAULT_PRICES],deposit:0,depositDate:'',manualOldDebt:null};
+  let b2={rows:[],titipan:[0,0,0,0,0],noLogin:[0,0,0,0,0],remaining:[null,null,null,null,null],prices:[...DEFAULT_PRICES],deposit:0,depositDate:'',manualOldDebt:442000};
+  db.data['SAHYU|2026-11']=b1;
+  db.data['SAHYU|2026-12']=b2;
+  localStorage.setItem(KEY,JSON.stringify(db));
+}
+const $=id=>document.getElementById(id), money=n=>'Rp'+(Number(n)||0).toLocaleString('id-ID');
+function save(){
+  localStorage.setItem(KEY,JSON.stringify(db));
+  renderAll();
+  fetch(SHEET_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"syncAll",db:db})}).catch(()=>{});
+}
+async function loadFromSheet(){
+  try{
+    let res=await fetch(SHEET_URL+"?action=getAll");
+    let data=await res.json();
+    if(data && data.shops && data.shops.length){
+      db=data; db.phones=db.phones||{};
+      localStorage.setItem(KEY,JSON.stringify(db));
+      if(db.shops.length) active=db.shops[0];
+      renderAll();
+    }
+  }catch(e){}
+}
+function period(){return $('year').value+'-'+String(+$('month').value+1).padStart(2,'0')}
+function key(shop,p){return shop+'|'+p}
+function blank(){return {rows:[],titipan:[0,0,0,0,0],noLogin:[0,0,0,0,0],remaining:[null,null,null,null,null],prices:[...DEFAULT_PRICES],deposit:0,depositDate:'',manualOldDebt:null}}
+function get(shop,p){let k=key(shop,p);if(!db.data[k])db.data[k]=blank();return db.data[k]}
+function prior(p){let [y,m]=p.split('-').map(Number);let d=new Date(y,m-2,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function stats(shop,p){
+ let d=get(shop,p); d.noLogin=d.noLogin||[0,0,0,0,0];
+ let opening=TYPES.map((_,i)=>closingStock(shop,prior(p),i));
+ let available=TYPES.map((_,i)=>opening[i]+(+d.titipan[i]||0));
+ let remaining=TYPES.map((_,i)=>d.remaining[i]===null||d.remaining[i]===undefined?available[i]:(+d.remaining[i]||0));
+ let noLogin=TYPES.map((_,i)=>Math.max(0,Math.min(available[i]-remaining[i],+d.noLogin[i]||0)));
+ let sold=TYPES.map((_,i)=>Math.max(0,available[i]-remaining[i]-noLogin[i]));
+ let due=sold.reduce((sum,n,i)=>sum+n*(+d.prices[i]||0),0);
+ let autoDebt=debtBefore(shop,p);
+ let manualDebt=(d.manualOldDebt!==null&&d.manualOldDebt!==undefined&&d.manualOldDebt!=='')?Math.max(0,+d.manualOldDebt||0):0;
+ let oldDebt=Math.max(autoDebt,manualDebt);
+ let total=due+oldDebt, paid=+d.deposit||0, debt=Math.max(0,total-paid);
+ return {d,sold,opening,available,remaining,noLogin,due,oldDebt,total,paid,debt};
+}
+function closingStock(shop,p,i){
+ if(!p) return 0;
+ let periods=Object.keys(db.data).filter(k=>k.startsWith(shop+'|')).map(k=>k.split('|')[1]).filter(x=>x<=p).sort();
+ let stock=0;
+ for(const q of periods){
+  let d=get(shop,q), available=stock+(+d.titipan[i]||0);
+  let remain=(d.remaining[i]===null||d.remaining[i]===undefined)?available:(+d.remaining[i]||0);
+  stock=Math.max(0,remain);
+ }
+ return stock;
+}
+function soldDueInMonth(shop,q){
+ let d=db.data[key(shop,q)]; if(!d) return 0;
+ let opening=TYPES.map((_,i)=>closingStock(shop,prior(q),i));
+ let due=0;
+ TYPES.forEach((_,i)=>{
+  let available=opening[i]+(+d.titipan[i]||0);
+  let remain=(d.remaining[i]===null||d.remaining[i]===undefined)?available:(+d.remaining[i]||0);
+  let noLogin=Math.max(0,Math.min(available-remain,+(d.noLogin&&d.noLogin[i]||0)));
+  let sold=Math.max(0,available-remain-noLogin);
+  due+=sold*(+d.prices[i]||0);
+ });
+ return due;
+}
+function debtBefore(shop,p){
+ let q=prior(p);
+ if(!q) return 0;
+ if(!db.data[key(shop,q)]) return 0;
+ let dKamari=db.data[key(shop,q)];
+ let dueKamari=soldDueInMonth(shop,q);
+ let oldKamari=debtBefore(shop,q);
+ if(dKamari.manualOldDebt!==null&&dKamari.manualOldDebt!==undefined&&dKamari.manualOldDebt!==''){
+   oldKamari=Math.max(oldKamari,+dKamari.manualOldDebt||0);
+ }
+ return Math.max(0, dueKamari + oldKamari - (+dKamari.deposit||0));
+}
+function renderTabs(){
+ $('shopTabs').innerHTML='';
+ db.shops.forEach(s=>{let st=stats(s,period()),b=document.createElement('button');let status=st.debt<=0?'status-paid':st.paid>0?'status-partial':'status-unpaid';b.className='mitra '+status+(active===s?' active':'');b.textContent=s;b.title=st.debt<=0?'Sudah lunas':st.paid>0?'Sudah setor sebagian — sisa '+money(st.debt):'Belum setor — kewajiban '+money(st.total);b.onclick=()=>{active=s;renderAll()};$('shopTabs').append(b)});
+ $('shopTools').innerHTML='';
+ if(active){let b=document.createElement('button');b.className='danger small';b.textContent='Hapus mitra';b.onclick=()=>{if(confirm('Hapus mitra '+active+' beserta seluruh datanya?')){db.shops=db.shops.filter(x=>x!==active);Object.keys(db.data).filter(k=>k.startsWith(active+'|')).forEach(k=>delete db.data[k]);delete db.phones[active];active=db.shops[0]||null;save()}};$('shopTools').append(b)}
+ const has=$('waQuickPanel'); if(has){
+  $('waShopName').value=active||'';
+  $('waQuickPhone').value=active?(db.phones[active]||''):'';
+  $('waQuickStatus').textContent=active?'Nomor WhatsApp untuk '+active+'. Pastikan nomor benar dan gunakan kode negara Indonesia (+62).':'Silakan tambah dan pilih mitra terlebih dahulu.';
+  $('waQuickSave').disabled=!active; $('waQuickSend').disabled=!active;
+  $('waQuickSave').onclick=()=>{if(!active)return;let n=$('waQuickPhone').value.trim();if(!n)return alert('Masukkan nomor WhatsApp mitra.');db.phones[active]=n;save();alert('Nomor WhatsApp '+active+' berhasil disimpan.');};
+  $('waQuickSend').onclick=()=>{if(!active)return;let raw=($('waQuickPhone').value||db.phones[active]||'').replace(/[^0-9]/g,'');if(!raw)return alert('Isi nomor WhatsApp mitra terlebih dahulu.');if(raw.startsWith('0'))raw='62'+raw.slice(1);else if(raw.startsWith('8'))raw='62'+raw;db.phones[active]=$('waQuickPhone').value.trim();save();let p=period(),st=stats(active,p),d=st.d;let lines=['📋 *REKAP SETORAN ARDI HOTSPOT*','','🤝 Mitra: '+active,'📅 Periode: '+MONTHS[+$('month').value]+' '+$('year').value,'','*Rincian voucher terjual:*'];
+  TYPES.forEach((t,i)=>lines.push('• '+t+': terjual '+st.sold[i]+' | tidak login '+st.noLogin[i]+' × '+money(d.prices[i])+' = '+money(st.sold[i]*d.prices[i])));
+  lines.push('','*Jumlah harus setor bulan ini: '+money(st.due)+'*','Sisa tunggakan bulan kemarin: '+money(st.oldDebt),'Setoran diterima: '+money(st.paid),'Tanggal setoran: '+(d.depositDate||'-'),'*Total kewajiban + tunggakan: '+money(st.total)+'*','*Sisa kewajiban: '+money(st.debt)+'*','','Mohon konfirmasi dan lakukan setoran. Terima kasih 🙏','*ARDI HOTSPOT*','*PT HSN GLOBAL NETWORK*');
+  window.open('https://wa.me/'+raw+'?text='+encodeURIComponent(lines.join('\n')),'_blank');};
+ }
+}
+function renderShop(){
+ const sec=$('shopSection');if(!active){sec.classList.add('hidden');return}sec.classList.remove('hidden');
+ $('shopTitle').textContent=active+' — '+MONTHS[+$('month').value]+' '+$('year').value;
+ let p=period(),s=stats(active,p),d=s.d;
+ $('salesTable').querySelector('tbody').innerHTML='';
+ $('stockBody').innerHTML=TYPES.map((t,i)=>'<tr><td>'+t+'</td><td>'+s.opening[i]+'</td><td><input type="number" min="0" value="'+(d.titipan[i]||0)+'" data-stock="'+i+'" style="width:90px"></td><td>'+s.available[i]+'</td><td><input type="number" min="0" max="'+Math.max(0,s.available[i]-s.remaining[i])+'" value="'+s.noLogin[i]+'" data-nologin="'+i+'" style="width:90px"></td><td><b>'+s.sold[i]+'</b></td><td><input type="number" min="0" max="'+s.available[i]+'" value="'+s.remaining[i]+'" data-remain="'+i+'" style="width:90px"></td></tr>').join('');
+ $('stockBody').querySelectorAll('[data-stock]').forEach(inp=>inp.onchange=()=>{d.titipan[+inp.dataset.stock]=Math.max(0,+inp.value||0);save()});
+ $('stockBody').querySelectorAll('[data-nologin]').forEach(inp=>inp.onchange=()=>{let i=+inp.dataset.nologin;let remain=d.remaining[i]===null||d.remaining[i]===undefined?s.available[i]:Math.max(0,+d.remaining[i]||0);let avail=s.opening[i]+(+d.titipan[i]||0);d.noLogin[i]=Math.max(0,Math.min(avail-remain,+inp.value||0));save()});
+ $('stockBody').querySelectorAll('[data-remain]').forEach(inp=>inp.onchange=()=>{let i=+inp.dataset.remain;let avail=s.opening[i]+(+d.titipan[i]||0);let v=Math.max(0,Math.min(avail-(+d.noLogin[i]||0),+inp.value||0));d.remaining[i]=v;save()});
+ $('priceBody').innerHTML=TYPES.map((t,i)=>'<tr><td>'+t+'</td><td><input type="number" min="0" value="'+d.prices[i]+'" data-price="'+i+'" style="width:110px"></td><td>'+s.sold[i]+'</td><td>'+money(s.sold[i]*d.prices[i])+'</td></tr>').join('');
+ $('priceBody').querySelectorAll('[data-price]').forEach(inp=>inp.onchange=()=>{d.prices[+inp.dataset.price]=Math.max(0,+inp.value||0);save()});
+ $('shopPhone').value=db.phones[active]||'';
+ $('savePhone').onclick=()=>{db.phones[active]=$('shopPhone').value.trim();save();alert('Nomor WhatsApp '+active+' tersimpan.')};
+ $('sendWA').onclick=()=>{let raw=(db.phones[active]||$('shopPhone').value||'').replace(/[^0-9]/g,'');if(!raw)return alert('Isi dan simpan nomor WhatsApp mitra terlebih dahulu.');if(raw.startsWith('0'))raw='62'+raw.slice(1);else if(raw.startsWith('8'))raw='62'+raw;let lines=['📋 *REKAP SETORAN ARDI HOTSPOT*','', '🤝 Mitra: '+active,'📅 Periode: '+MONTHS[+$('month').value]+' '+$('year').value,'','*Rincian voucher terjual:*'];
+ TYPES.forEach((t,i)=>lines.push('• '+t+': terjual '+s.sold[i]+' | tidak login '+s.noLogin[i]+' × '+money(d.prices[i])+' = '+money(s.sold[i]*d.prices[i])));
+ lines.push('', '*Jumlah harus setor bulan ini: '+money(s.due)+'*','Sisa tunggakan bulan kemarin: '+money(s.oldDebt),'Setoran diterima: '+money(s.paid),'Tanggal setoran: '+(d.depositDate||'-'),'*Total kewajiban + tunggakan: '+money(s.total)+'*','*Sisa kewajiban: '+money(s.debt)+'*','','Mohon konfirmasi dan lakukan setoran. Terima kasih 🙏','*ARDI HOTSPOT*','*PT HSN GLOBAL NETWORK*');
+ window.open('https://wa.me/'+raw+'?text='+encodeURIComponent(lines.join('\n')),'_blank');};
+ $('due').textContent=money(s.due);$('deposit').value=d.deposit||0;$('depositDate').value=d.depositDate||'';
+ $('oldDebt').value=s.oldDebt;$('allDue').value=money(s.total);$('debt').value=money(s.debt);
+ $('oldDebt').onchange=()=>{d.manualOldDebt=Math.max(0,+$('oldDebt').value||0);save()};
+ $('deposit').onchange=()=>{d.deposit=Math.max(0,+$('deposit').value||0);save()};
+ $('depositDate').onchange=()=>{d.depositDate=$('depositDate').value;save()};
+}
+function renderSummary(){
+ let p=period(),totSold=0,totDue=0,totPaid=0,totDebt=0,rows='';
+ let qty=TYPES.map(()=>0), revenue=TYPES.map(()=>0);
+ db.shops.forEach(shop=>{
+  let s=stats(shop,p),n=s.sold.reduce((a,b)=>a+b,0);
+  totSold+=n;totDue+=s.total;totPaid+=s.paid;totDebt+=s.debt;
+  s.sold.forEach((count,i)=>{qty[i]+=count;revenue[i]+=count*(+s.d.prices[i]||0)});
+  rows+='<tr><td>'+shop+'</td>'+s.sold.map(count=>'<td>'+count+'</td>').join('')+'<td>'+n+'</td><td>'+money(s.paid)+'</td><td>'+money(s.debt)+'</td></tr>'; 
+ });
+ $('allSold').textContent=totSold;$('allDue').textContent=money(totDue);$('allPaid').textContent=money(totPaid);$('allDebt').textContent=money(totDebt);
+ $('summaryBody').innerHTML=rows||'<tr><td colspan="9">Belum ada mitra</td></tr>'; 
+ let detail='',grandQty=0;
+ TYPES.forEach((type,i)=>{grandQty+=qty[i];detail+='<tr><td>'+type+'</td><td>'+qty[i]+'</td></tr>'});
+ $('voucherSummaryBody').innerHTML=detail;
+ $('voucherGrandSold').textContent=grandQty;
+ const setoranPerVoucher=[3248,2088,1160,17400,29000];
+ const untungPerVoucher=[952,512,440,2600,14000];
+ let profitRows='',grandSetor=0,grandProfit=0;
+ TYPES.forEach((type,i)=>{
+  const setor=qty[i]*setoranPerVoucher[i], profit=qty[i]*untungPerVoucher[i];
+  grandSetor+=setor;grandProfit+=profit;
+  profitRows+='<tr><td>'+type+'</td><td>'+qty[i]+'</td><td>'+money(setoranPerVoucher[i])+'</td><td>'+money(setor)+'</td><td>'+money(untungPerVoucher[i])+'</td><td>'+money(profit)+'</td></tr>';
+ });
+ $('profitSummaryBody').innerHTML=profitRows;
+ $('profitGrandDue').textContent=money(grandSetor);
+ $('profitGrand').textContent=money(grandProfit);
+}
+function reportText(){
+ const p=period(),label=MONTHS[+$('month').value]+' '+$('year').value;
+ let out=['📊 *LAPORAN ARDI HOTSPOT — SEMUA MITRA*','*PT HSN GLOBAL NETWORK*','📅 Periode: '+label,'','*AKUMULASI VOUCHER TERJUAL*'];
+ let qty=TYPES.map(()=>0),moneyTotal=TYPES.map(()=>0),grand=0;
+ db.shops.forEach(shop=>{let st=stats(shop,p);st.sold.forEach((n,i)=>{qty[i]+=n;moneyTotal[i]+=n*(+st.d.prices[i]||0);grand+=n})});
+ TYPES.forEach((t,i)=>out.push('• '+t+': '+qty[i]+' voucher | '+money(moneyTotal[i])));
+ out.push('*Total voucher: '+grand+'*','','*RINCIAN SETORAN SETIAP MITRA*');
+ db.shops.forEach(shop=>{let st=stats(shop,p);out.push('','🤝 *'+shop+'*',...TYPES.map((t,i)=>'• '+t+': '+st.sold[i]+' terjual'), 'Harus setor + tunggakan: '+money(st.total),'Sudah setor: '+money(st.paid),'Sisa tunggakan: '+money(st.debt))});
+ out.push('','*ARDI HOTSPOT*','*PT HSN GLOBAL NETWORK*');return out.join('\n');
+}
+$('reportWA').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(reportText()),'_blank');
+$('reportCSV').onclick=()=>{
+ const p=period(),label=MONTHS[+$('month').value]+' '+$('year').value;
+ let rows=[['LAPORAN ARDI HOTSPOT - PT HSN GLOBAL NETWORK','Periode',label],[],['AKUMULASI VOUCHER','Jenis','Jumlah terjual','Total penjualan (Rp)']];
+ let qty=TYPES.map(()=>0),rev=TYPES.map(()=>0);
+ db.shops.forEach(shop=>{let st=stats(shop,p);st.sold.forEach((n,i)=>{qty[i]+=n;rev[i]+=n*(+st.d.prices[i]||0)})});
+ TYPES.forEach((t,i)=>rows.push(['Voucher',t,qty[i],rev[i]]));
+ rows.push([],['RINCIAN SETORAN MITRA'],['Nama mitra','Voucher terjual','Harus setor + tunggakan (Rp)','Sudah setor (Rp)','Tunggakan akhir (Rp)']);
+ db.shops.forEach(shop=>{let st=stats(shop,p);rows.push([shop,st.sold.reduce((a,b)=>a+b,0),st.total,st.paid,st.debt]);
+  TYPES.forEach((t,i)=>rows.push(['  '+t,st.sold[i],st.sold[i]*(+st.d.prices[i]||0)]));});
+ const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Laporan_Ardi_Hotspot_'+p+'.csv';a.click();URL.revokeObjectURL(a.href);
+};
+$('reportVoucherPDF').onclick=()=>{document.body.classList.remove('print-deposit');document.body.classList.add('print-voucher');window.print();};
+$('reportDepositPDF').onclick=()=>{document.body.classList.remove('print-voucher');document.body.classList.add('print-deposit');window.print();};
+window.onafterprint=()=>document.body.classList.remove('print-voucher','print-deposit');
+function renderAll(){renderTabs();renderShop();renderSummary()}
+$('month').innerHTML=MONTHS.map((m,i)=>'<option value="'+i+'">'+m+'</option>').join('');
+let now=new Date();$('month').value=11;$('year').value=2026;
+$('month').onchange=renderAll;$('year').onchange=renderAll;
+$('addShop').onclick=()=>{let n=$('newShop').value.trim().toUpperCase();if(!n)return alert('Masukkan nama mitra.');if(db.shops.includes(n))return alert('Nama mitra sudah ada.');db.shops.push(n);active=n;$('newShop').value='';save()};
+$('addRow').onclick=()=>{if(!active)return;let d=get(active,period());d.rows.push({date:period()+'-01',sold:[0,0,0,0,0]});save()};
+$('export').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='cadangan-ardi-hotspot.json';a.click();URL.revokeObjectURL(a.href)};
+$('import').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.shops)||!x.data)throw 0;if(confirm('Pulihkan data? Data saat ini akan diganti.')){db=x;active=db.shops[0]||null;save()}}catch(_){alert('File cadangan tidak valid.')}};r.readAsText(f)};
+if(db.shops.length)active=db.shops[0];
+renderAll();
+loadFromSheet();
+</script>
+</body></html>
