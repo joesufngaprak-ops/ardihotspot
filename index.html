@@ -30,7 +30,7 @@ table{border-collapse:collapse;width:100%;min-width:720px}th,td{border:1px solid
 .notice{background:#fff8e6;border:1px solid #f0d58a;padding:10px;border-radius:8px;color:#6d5314;font-size:12px}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 @media(max-width:600px){header h1{font-size:20px}.panel{padding:12px}.field{min-width:130px}}
-@media print{header,.no-print,button{display:none!important}body{background:#fff}main{margin:0;max-width:none}.panel{box-shadow:none;break-inside:avoid}body.print-voucher #voucherReportPanel{display:block!important}body.print-voucher main>.panel{display:none!important}body.print-voucher main>.panel:has(#voucherReportPanel){display:block!important}body.print-voucher #depositReportPanel{display:none!important}body.print-deposit #depositReportPanel{display:block!important}body.print-deposit main>.panel{display:none!important}body.print-deposit main>.panel:has(#depositReportPanel){display:block!important}body.print-deposit #voucherReportPanel{display:none!important}}
+@media print{header,.no-print,button{display:none!important}body{background:#fff}main{margin:0;max-width:none}.panel{box-shadow:none;break-inside:avoid}body.print-voucher #voucherReportPanel{display:block!important}body.print-voucher main>.panel{display:none!important}body.print-voucher main>.panel:has(#voucherReportPanel){display:block!important}body.print-deposit #depositReportPanel{display:block!important}body.print-deposit main>.panel{display:none!important}body.print-deposit main>.panel:has(#depositReportPanel){display:block!important}body.print-deposit #voucherReportPanel{display:none!important}}
 </style>
 </head>
 <body>
@@ -45,6 +45,12 @@ table{border-collapse:collapse;width:100%;min-width:720px}th,td{border:1px solid
   <button id="addShop">+ Tambah Mitra</button>
  </div>
  <p class="muted">Data tersimpan otomatis di browser/perangkat ini. Tidak memerlukan internet atau database hosting.</p>
+</div>
+<div class="panel no-print">
+ <h2>Cari mitra</h2>
+ <div class="row">
+  <div class="field"><label>Cari nama mitra</label><input id="cariMitra" placeholder="Ketik nama mitra... Contoh: IMAN"></div>
+ </div>
 </div>
 <div class="panel">
  <h2>Daftar mitra</h2><p class="muted">🟢 Sudah lunas &nbsp; 🔴 Belum setor &nbsp; 🟡 Setor sebagian</p><div id="shopTabs" class="tabs"></div>
@@ -215,7 +221,11 @@ function debtBefore(shop,p){
 }
 function renderTabs(){
  $('shopTabs').innerHTML='';
- db.shops.forEach(s=>{let st=stats(s,period()),b=document.createElement('button');let status=st.debt<=0?'status-paid':st.paid>0?'status-partial':'status-unpaid';b.className='mitra '+status+(active===s?' active':'');b.textContent=s;b.title=st.debt<=0?'Sudah lunas':st.paid>0?'Sudah setor sebagian — sisa '+money(st.debt):'Belum setor — kewajiban '+money(st.total);b.onclick=()=>{active=s;renderAll()};$('shopTabs').append(b)});
+ let q=($('cariMitra')?$('cariMitra').value.toLowerCase():'');
+ db.shops.forEach(s=>{
+  if(q && !s.toLowerCase().includes(q)) return;
+  let st=stats(s,period()),b=document.createElement('button');let status=st.debt<=0?'status-paid':st.paid>0?'status-partial':'status-unpaid';b.className='mitra '+status+(active===s?' active':'');b.textContent=s;b.title=st.debt<=0?'Sudah lunas':st.paid>0?'Sudah setor sebagian — sisa '+money(st.debt):'Belum setor — kewajiban '+money(st.total);b.onclick=()=>{active=s;renderAll()};$('shopTabs').append(b)
+ });
  $('shopTools').innerHTML='';
  if(active){let b=document.createElement('button');b.className='danger small';b.textContent='Hapus mitra';b.onclick=()=>{if(confirm('Hapus mitra '+active+' beserta seluruh datanya?')){db.shops=db.shops.filter(x=>x!==active);Object.keys(db.data).filter(k=>k.startsWith(active+'|')).forEach(k=>delete db.data[k]);delete db.phones[active];active=db.shops[0]||null;save()}};$('shopTools').append(b)}
  const has=$('waQuickPanel'); if(has){
@@ -311,6 +321,7 @@ $('month').innerHTML=MONTHS.map((m,i)=>'<option value="'+i+'">'+m+'</option>').j
 let now=new Date();$('month').value=11;$('year').value=2026;
 $('month').onchange=renderAll;$('year').onchange=renderAll;
 $('addShop').onclick=()=>{let n=$('newShop').value.trim().toUpperCase();if(!n)return alert('Masukkan nama mitra.');if(db.shops.includes(n))return alert('Nama mitra sudah ada.');db.shops.push(n);active=n;$('newShop').value='';save()};
+$('cariMitra').oninput=()=>renderTabs();
 $('addRow').onclick=()=>{if(!active)return;let d=get(active,period());d.rows.push({date:period()+'-01',sold:[0,0,0,0,0]});save()};
 $('export').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='cadangan-ardi-hotspot.json';a.click();URL.revokeObjectURL(a.href)};
 $('import').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.shops)||!x.data)throw 0;if(confirm('Pulihkan data? Data saat ini akan diganti.')){db=x;active=db.shops[0]||null;save()}}catch(_){alert('File cadangan tidak valid.')}};r.readAsText(f)};
